@@ -16,6 +16,7 @@ import { useToaster } from '@gitroom/react/toaster/toaster';
 import clsx from 'clsx';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import copy from 'copy-to-clipboard';
 
 export const Webhooks: FC = () => {
   const fetch = useFetch();
@@ -196,6 +197,10 @@ export const AddOrEditWebhook: FC<{
     },
     [data, integrations]
   );
+  const copySecret = useCallback(() => {
+    copy(data?.secret);
+    toast.show(t('secret_copied', 'Secret copied to clipboard'), 'success');
+  }, [data?.secret, toast, t]);
   const sendTest = useCallback(async () => {
     const url = form.getValues('url');
     toast.show(t('webhook_sent', 'Webhook send'), 'success');
@@ -256,6 +261,30 @@ export const AddOrEditWebhook: FC<{
               translationKey="label_url"
               {...form.register('url')}
             />
+            {!!data?.secret && (
+              <div className="mb-[16px]">
+                <div className="flex gap-[8px] items-end">
+                  <div className="flex-1">
+                    <Input
+                      label={t('signing_secret', 'Signing secret')}
+                      value={data.secret}
+                      name="secret"
+                      disableForm={true}
+                      readOnly
+                    />
+                  </div>
+                  <Button type="button" onClick={copySecret}>
+                    {t('copy', 'Copy')}
+                  </Button>
+                </div>
+                <div className="text-sm opacity-70">
+                  {t(
+                    'webhook_signature_explanation',
+                    'Each webhook carries X-Alprints-Signature: t=<unix time>,v1=<hex HMAC-SHA256 of t + "." + raw body>, made with this secret. Failed deliveries are retried for about 15 minutes.'
+                  )}
+                </div>
+              </div>
+            )}
             <Select
               value={allIntegrations.value}
               name="integrations"

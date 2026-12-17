@@ -2,6 +2,9 @@ import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/pris
 import { Injectable } from '@nestjs/common';
 import { WebhooksDto } from '@gitroom/nestjs-libraries/dtos/webhooks/webhooks.dto';
 import { v4 as uuidv4 } from 'uuid';
+import { randomBytes } from 'crypto';
+
+const newSecret = () => randomBytes(32).toString('hex');
 
 @Injectable()
 export class WebhooksRepository {
@@ -38,6 +41,39 @@ export class WebhooksRepository {
     });
   }
 
+  getWebhookById(orgId: string, id: string) {
+    return this._webhooks.model.webhooks.findFirst({
+      where: {
+        id,
+        organizationId: orgId,
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        url: true,
+        secret: true,
+      },
+    });
+  }
+
+  // Webhooks made before signing existed have no secret yet
+  fillMissingSecrets(orgId: string, ids: string[]) {
+    return Promise.all(
+      ids.map((id) =>
+        this._webhooks.model.webhooks.updateMany({
+          where: {
+            id,
+            organizationId: orgId,
+            secret: null,
+          },
+          data: {
+            secret: newSecret(),
+          },
+        })
+      )
+    );
+  }
+
   deleteWebhook(orgId: string, id: string) {
     return this._webhooks.model.webhooks.update({
       where: {
@@ -46,6 +82,9 @@ export class WebhooksRepository {
       },
       data: {
         deletedAt: new Date(),
+      },
+      select: {
+        id: true,
       },
     });
   }
@@ -60,6 +99,7 @@ export class WebhooksRepository {
         organizationId: orgId,
         url: body.url,
         name: body.name,
+        secret: newSecret(),
       },
       update: {
         url: body.url,

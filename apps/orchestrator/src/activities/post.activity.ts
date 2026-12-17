@@ -17,7 +17,6 @@ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integration
 import { timer } from '@gitroom/helpers/utils/timer';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { WebhooksService } from '@gitroom/nestjs-libraries/database/prisma/webhooks/webhooks.service';
-import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 import { TypedSearchAttributes } from '@temporalio/common';
 import {
   organizationId,
@@ -527,21 +526,27 @@ export class PostActivity {
         postId,
         integrationId
       );
+      // Each webhook gets its own workflow, which signs the body and retries
+      // a receiver that is down. The body is fixed here so every retry sends
+      // (and signs) the same bytes.
+      const body = JSON.stringify(post);
       await Promise.all(
         webhooks.map(async (webhook) => {
           try {
-            // webhook.url is validated at save time, but DNS can change
-            // between then and now - pin resolution like every other
-            // user-influenced outbound request.
-            await fetch(webhook.url, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify(post),
-              // @ts-ignore — undici option, not in lib.dom fetch types
-              dispatcher: getSsrfSafeDispatcher(),
-            });
+            await this._temporalService.client
+              .getRawClient()
+              .workflow.start('sendWebhookWorkflow', {
+                args: [{ organizationId: orgId, webhookId: webhook.id, body }],
+                workflowId: `webhook_${webhook.id}_${postId}`,
+                taskQueue: 'main',
+                workflowIdConflictPolicy: 'USE_EXISTING',
+                typedSearchAttributes: new TypedSearchAttributes([
+                  {
+                    key: organizationId,
+                    value: orgId,
+                  },
+                ]),
+              });
           } catch (e) {
             /**empty**/
           }
@@ -551,6 +556,12 @@ export class PostActivity {
       /**empty**/
     }
   }
+
+  @ActivityMethod()
+  async deliverWebhook(orgId: string, webhookId: string, body: string) {
+    return this._webhookService.sendWebhook(orgId, webhookId, body);
+  }
+
   @ActivityMethod()
   async processPlug(data: {
     plugId: string;

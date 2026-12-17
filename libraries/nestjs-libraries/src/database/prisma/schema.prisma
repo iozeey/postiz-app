@@ -21,6 +21,8 @@ model Organization {
   allowTrial          Boolean              @default(false)
   isTrailing          Boolean              @default(false)
   shortlink           ShortLinkPreference  @default(ASK)
+  // Public API posting limit per hour for this organisation; null means the API_LIMIT default
+  postingLimit        Int?
   autoPost            AutoPost[]
   Comments            Comments[]
   credits             Credits[]
@@ -664,6 +666,8 @@ model Webhooks {
   name           String
   organizationId String
   url            String
+  // HMAC-SHA256 signing secret, sent as X-Alprints-Signature; filled in on first read for older rows
+  secret         String?
   deletedAt      DateTime?
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt

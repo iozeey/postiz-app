@@ -1,4 +1,4 @@
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerRequest } from '@nestjs/throttler';
 import { ExecutionContext, Injectable } from '@nestjs/common';
 import { Request } from 'express';
 
@@ -19,6 +19,19 @@ export class ThrottlerBehindProxyGuard extends ThrottlerGuard {
     }
 
     return true;
+  }
+
+  // An organisation's own postingLimit, when set, replaces the API_LIMIT default
+  protected override async handleRequest(
+    requestProps: ThrottlerRequest
+  ): Promise<boolean> {
+    const { req } = this.getRequestResponse(requestProps.context);
+    const postingLimit = req.org?.postingLimit;
+    return super.handleRequest(
+      typeof postingLimit === 'number' && postingLimit > 0
+        ? { ...requestProps, limit: postingLimit }
+        : requestProps
+    );
   }
 
   protected override async getTracker(
