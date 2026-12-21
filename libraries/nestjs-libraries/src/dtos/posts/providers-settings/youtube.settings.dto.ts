@@ -83,6 +83,12 @@ export class YoutubeSettingsDto {
   @Type(() => MediaDto)
   thumbnail?: MediaDto;
 
+  // a playlist of the channel to add the video to once it is uploaded
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  playlistId?: string;
+
   @IsArray()
   @IsOptional()
   @ValidateNested({ each: true })

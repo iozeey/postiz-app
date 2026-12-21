@@ -26,6 +26,7 @@ import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/s
 import { setHeartbeatDetails } from '@gitroom/nestjs-libraries/temporal/temporal.heartbeat';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
+import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
 
 const clientAndYoutube = () => {
   const client = new google.auth.OAuth2({
@@ -240,6 +241,25 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
         type: 'bad-body',
         value:
           'You have to link your youtube account to your google account first.',
+      };
+    }
+
+    if (body.includes('playlistNotFound')) {
+      return {
+        type: 'bad-body',
+        value:
+          'Your video was uploaded to YouTube successfully, but we could not add it to the playlist: the playlist was not found. It may have been deleted, pick another playlist for future posts.',
+      };
+    }
+
+    if (
+      body.includes('playlistOperationUnsupported') ||
+      body.includes('playlistContainsMaximumNumberOfVideos')
+    ) {
+      return {
+        type: 'bad-body',
+        value:
+          'Your video was uploaded to YouTube successfully, but YouTube did not let us add it to the playlist. Add it manually in YouTube Studio.',
       };
     }
 
@@ -650,10 +670,43 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
           // with the one they always had
           thumbnail:
             settings?.thumbnail?.path || firstPost?.media?.[0]?.thumbnail || '',
+          playlistId: settings?.playlistId || '',
           postDbId: firstPost.id,
         },
       },
     ];
+  }
+
+  @Tool({ description: 'Playlists of the channel', dataSchema: [] })
+  async playlists(accessToken: string) {
+    const { client, youtube } = clientAndYoutube();
+    client.setCredentials({ access_token: accessToken });
+    const youtubeClient = youtube(client);
+
+    const list: { id: string; name: string }[] = [];
+    let pageToken: string | undefined;
+    // 1 quota unit a page, 10 pages covers 500 playlists
+    for (let page = 0; page < 10; page++) {
+      const { data } = await this.runInConcurrent(async () =>
+        youtubeClient.playlists.list({
+          part: ['snippet'],
+          mine: true,
+          maxResults: 50,
+          pageToken,
+        })
+      );
+      for (const item of data.items || []) {
+        if (item.id) {
+          list.push({ id: item.id, name: item.snippet?.title || item.id });
+        }
+      }
+      pageToken = data.nextPageToken || undefined;
+      if (!pageToken) {
+        break;
+      }
+    }
+
+    return list.sort((a, b) => a.name.localeCompare(b.name));
   }
 
   override async checkPostStatus(
@@ -664,6 +717,7 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       path: string;
       uploadedBytes: number;
       thumbnail: string;
+      playlistId?: string;
       videoId?: string;
       postDbId?: string;
     },
@@ -685,9 +739,10 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       return { status: 'pending', pendingData };
     }
 
-    // the upload completed: the video exists, only the thumbnail may be left
+    // the upload completed: the video exists, only the thumbnail and the
+    // playlist may be left
     if ('videoId' in probe) {
-      if (pendingData.thumbnail) {
+      if (pendingData.thumbnail || pendingData.playlistId) {
         return {
           status: 'ready',
           pendingData: { ...pendingData, videoId: probe.videoId },
@@ -716,6 +771,7 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       path: string;
       uploadedBytes: number;
       thumbnail: string;
+      playlistId?: string;
       videoId?: string;
       postDbId?: string;
     },
@@ -832,6 +888,7 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
 
     const releaseURL = `https://www.youtube.com/watch?v=${videoId}`;
 
+    let thumbnailError: BadBody | undefined;
     if (pendingData.thumbnail) {
       const { client, youtube } = clientAndYoutube();
       client.setCredentials({ access_token: accessToken });
@@ -853,20 +910,48 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
           })
         );
       } catch (err) {
-        // the video is already live: a rejected thumbnail must not lose its id
-        // and URL (a token problem is left to the refresh + retry path, the
-        // thumbnail call is idempotent)
-        if (err instanceof BadBody && pendingData.postDbId) {
-          throw new PublishedWithError(
-            this.identifier,
-            pendingData.postDbId,
-            videoId,
-            releaseURL,
-            err.message
-          );
+        // a token problem is left to the refresh + retry path, the thumbnail
+        // call is idempotent
+        if (!(err instanceof BadBody)) {
+          throw err;
         }
-        throw err;
+        // a rejected thumbnail still lets the playlist step run below
+        thumbnailError = err;
       }
+    }
+
+    let playlistError: BadBody | undefined;
+    if (pendingData.playlistId) {
+      try {
+        await this.addToPlaylist(
+          accessToken,
+          pendingData.playlistId,
+          videoId!
+        );
+      } catch (err) {
+        if (!(err instanceof BadBody)) {
+          throw err;
+        }
+        playlistError = err;
+      }
+    }
+
+    // the video is already live: a rejected thumbnail or playlist must not
+    // lose its id and URL
+    const errors = [thumbnailError, playlistError].filter(
+      (e): e is BadBody => !!e
+    );
+    if (errors.length) {
+      if (!pendingData.postDbId) {
+        throw errors[0];
+      }
+      throw new PublishedWithError(
+        this.identifier,
+        pendingData.postDbId,
+        videoId!,
+        releaseURL,
+        errors.map((e) => e.message).join(' ')
+      );
     }
 
     return {
@@ -874,6 +959,65 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       postId: videoId,
       releaseURL,
     };
+  }
+
+  // Runs after the video is live, and again on a retry: playlistItems.insert
+  // is not idempotent, so look for the video in the playlist first (1 unit,
+  // against 50 for the insert) to never add it twice.
+  private async addToPlaylist(
+    accessToken: string,
+    playlistId: string,
+    videoId: string
+  ) {
+    const { client, youtube } = clientAndYoutube();
+    client.setCredentials({ access_token: accessToken });
+    const youtubeClient = youtube(client);
+
+    try {
+      setHeartbeatDetails('youtube: add video to playlist');
+      const existing = await youtubeClient.playlistItems.list({
+        part: ['id'],
+        playlistId,
+        videoId,
+        maxResults: 1,
+      });
+      if (existing?.data?.items?.length) {
+        return;
+      }
+
+      await youtubeClient.playlistItems.insert({
+        part: ['snippet'],
+        requestBody: {
+          snippet: {
+            playlistId,
+            resourceId: { kind: 'youtube#video', videoId },
+          },
+        },
+      });
+    } catch (err: any) {
+      const status = Number(err?.response?.status || err?.status || 0);
+      const text = JSON.stringify(err?.response?.data || {});
+
+      // Transient Google-side or network errors: a plain error makes the
+      // workflow retry finalizePost, which finds the video and comes back here.
+      if (!status || status === 429 || status >= 500) {
+        throw new Error(`YouTube playlist update failed with ${status}`);
+      }
+
+      const handleError = this.handleErrors(text);
+
+      if (status === 401 || handleError?.type === 'refresh-token') {
+        throw new RefreshToken(this.identifier, text, '{}');
+      }
+
+      throw new BadBody(
+        this.identifier,
+        text,
+        '{}',
+        handleError?.value ||
+          'Your video was uploaded to YouTube successfully, but we could not add it to the playlist. Add it manually in YouTube Studio.'
+      );
+    }
   }
 
   // Old blocking behavior, kept for workflow versions before v1.0.6 that still

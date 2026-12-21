@@ -907,5 +907,9 @@
   "tiktok_video_too_long": "This video is too long for this TikTok account.",
   "tiktok_interactions_turned_off": "Greyed-out options are turned off in this account's TikTok settings.",
   "tiktok_processing_notice": "After you publish, it may take a few minutes for your content to process and appear on your TikTok profile.",
-  "apps_you_have_authorized": "Applications you have authorized to access your {{brand}} account."
+  "apps_you_have_authorized": "Applications you have authorized to access your {{brand}} account.",
+  "youtube_playlist": "Playlist",
+  "youtube_no_playlist": "No playlist",
+  "youtube_playlist_missing": "Saved playlist (not found)",
+  "youtube_playlists_failed": "Could not load your YouTube playlists. The video will be uploaded without a playlist."
 }
