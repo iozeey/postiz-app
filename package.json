@@ -42,7 +42,7 @@
   "dependencies": {
     "@ag-ui/mastra": "^1.1.4",
     "@ai-sdk/openai": "^2.0.52",
-    "@alprints/media-store": "github:iozeey/alprints-media-store#eb8d79f0eb1c4553166914d187e16fc527e6ffbf&path:/js",
+    "@alprints/media-store": "file:vendor/alprints-media-store/js",
     "@atproto/api": "^0.15.15",
     "@aws-sdk/client-s3": "^3.787.0",
     "@aws-sdk/lib-storage": "^3.1003.0",

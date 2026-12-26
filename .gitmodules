@@ -1,3 +1,6 @@
 [submodule "libraries/plugins/src/list/public-api"]
 	path = libraries/plugins/src/list/public-api
 	url = git@github.com:gitroomhq/public-api.git
+[submodule "vendor/alprints-media-store"]
+	path = vendor/alprints-media-store
+	url = ../alprints-media-store.git

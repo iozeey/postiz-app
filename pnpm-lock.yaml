@@ -34,8 +34,8 @@ importers:
         specifier: ^2.0.52
         version: 2.0.98(zod@3.25.76)
       '@alprints/media-store':
-        specifier: github:iozeey/alprints-media-store#eb8d79f0eb1c4553166914d187e16fc527e6ffbf&path:/js
-        version: git+https://git@github.com:iozeey/alprints-media-store.git#eb8d79f0eb1c4553166914d187e16fc527e6ffbf&path:/js
+        specifier: file:vendor/alprints-media-store/js
+        version: file:vendor/alprints-media-store/js
       '@atproto/api':
         specifier: ^0.15.15
         version: 0.15.27
@@ -1092,9 +1092,8 @@ packages:
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
     engines: {node: '>=10'}
 
-  '@alprints/media-store@git+https://git@github.com:iozeey/alprints-media-store.git#eb8d79f0eb1c4553166914d187e16fc527e6ffbf&path:/js':
-    resolution: {commit: eb8d79f0eb1c4553166914d187e16fc527e6ffbf, path: /js, repo: git@github.com:iozeey/alprints-media-store.git, type: git}
-    version: 0.1.0
+  '@alprints/media-store@file:vendor/alprints-media-store/js':
+    resolution: {directory: vendor/alprints-media-store/js, type: directory}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -18368,7 +18367,7 @@ snapshots:
 
   '@alloc/quick-lru@5.2.0': {}
 
-  '@alprints/media-store@git+https://git@github.com:iozeey/alprints-media-store.git#eb8d79f0eb1c4553166914d187e16fc527e6ffbf&path:/js':
+  '@alprints/media-store@file:vendor/alprints-media-store/js':
     dependencies:
       opendal: 0.50.0
 
