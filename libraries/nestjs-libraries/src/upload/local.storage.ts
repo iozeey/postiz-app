@@ -1,8 +1,8 @@
 import { IUploadProvider, UploadedStream } from './upload.interface';
-import { createWriteStream, mkdirSync, unlink, writeFileSync } from 'fs';
 import { resolve, sep } from 'path';
 import { Readable } from 'stream';
-import { pipeline } from 'stream/promises';
+import { BlobStore } from '@alprints/media-store';
+import { unlink } from 'fs/promises';
 import { isSafePublicHttpsUrl } from '@gitroom/nestjs-libraries/dtos/webhooks/webhook.url.validator';
 import { ssrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 import { parseDataUrl } from '@gitroom/nestjs-libraries/upload/data.url';
@@ -24,18 +24,16 @@ const LOCAL_STORAGE_ALLOWED_MIME = new Set<string>([
   'audio/ogg',
 ]);
 export class LocalStorage implements IUploadProvider {
-  constructor(private uploadDirectory: string) {}
+  // The store holds the bytes (UploadFactory.uploadsStore): the folder
+  // uploadDirectory itself, or the shared media store
+  constructor(private uploadDirectory: string, private store: BlobStore) {}
 
-  // Files live under /YYYY/MM/DD with a random name; creates the folder
+  // Files are keyed YYYY/MM/DD/<random name>
   private newFilePath(ext: string) {
     const now = new Date();
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate()).padStart(2, '0');
-
-    const innerPath = `/${year}/${month}/${day}`;
-    const dir = `${this.uploadDirectory}${innerPath}`;
-    mkdirSync(dir, { recursive: true });
 
     const randomName = Array(32)
       .fill(null)
@@ -43,10 +41,11 @@ export class LocalStorage implements IUploadProvider {
       .join('');
 
     const filename = `${randomName}.${ext}`;
+    const key = `${year}/${month}/${day}/${filename}`;
     return {
       filename,
-      filePath: `${dir}/${filename}`,
-      path: process.env.FRONTEND_URL + '/uploads' + `${innerPath}/${filename}`,
+      key,
+      path: process.env.FRONTEND_URL + '/uploads/' + key,
     };
   }
 
@@ -77,9 +76,8 @@ export class LocalStorage implements IUploadProvider {
       throw new Error('Unsupported file type.');
     }
 
-    const { filePath, path: publicUrl } = this.newFilePath(detected.ext);
-    // Logic to save the file to the filesystem goes here
-    writeFileSync(filePath, body);
+    const { key, path: publicUrl } = this.newFilePath(detected.ext);
+    await this.store.put(key, body, detected.mime);
 
     return publicUrl;
   }
@@ -92,8 +90,8 @@ export class LocalStorage implements IUploadProvider {
       }
       const safeMime = detected.mime;
 
-      const { filename, filePath, path } = this.newFilePath(detected.ext);
-      writeFileSync(filePath, file.buffer);
+      const { filename, key, path } = this.newFilePath(detected.ext);
+      await this.store.put(key, file.buffer, safeMime);
 
       return {
         filename,
@@ -117,14 +115,10 @@ export class LocalStorage implements IUploadProvider {
         throw new Error('Unsupported file type.');
       }
 
-      const { filename, filePath, path } = this.newFilePath(ext);
-      try {
-        await pipeline(stream, createWriteStream(filePath));
-      } catch (err) {
-        // Don't leave a truncated file behind (size cap hit, remote closed, ...)
-        await this.removeFile(filePath).catch(() => {});
-        throw err;
-      }
+      const { filename, key, path } = this.newFilePath(ext);
+      // Goes through a temporary file, so a failed stream (size cap hit,
+      // remote closed, ...) leaves nothing behind in the store
+      await this.store.putStream(key, stream, mimetype);
 
       return {
         filename,
@@ -140,27 +134,27 @@ export class LocalStorage implements IUploadProvider {
 
   // Accepts either the public URL or the filesystem path. Callers can pass a
   // stored media name or path, so only a file inside the upload directory is
-  // ever deleted: resolve() collapses any `..` segments before the comparison
+  // ever deleted: resolve() collapses any `..` segments before the comparison,
+  // and the store refuses any key that is not a plain path
   async removeFile(filePath: string): Promise<void> {
-    const publicPrefix = process.env.FRONTEND_URL + '/uploads';
+    const publicPrefix = process.env.FRONTEND_URL + '/uploads/';
     const base = resolve(String(this.uploadDirectory));
     const localPath = resolve(
+      base,
       filePath.startsWith(publicPrefix)
-        ? this.uploadDirectory + filePath.slice(publicPrefix.length)
+        ? filePath.slice(publicPrefix.length)
         : filePath
     );
     if (!localPath.startsWith(base + sep)) {
       throw new Error('Unsafe file path');
     }
-    // Logic to remove the file from the filesystem goes here
-    return new Promise((resolve, reject) => {
-      unlink(localPath, (err) => {
-        if (err) {
-          reject(err);
-        } else {
-          resolve();
-        }
-      });
-    });
+    const key = localPath.slice(base.length + 1).split(sep).join('/');
+    await this.store.remove(key);
+
+    // Files uploaded before the move to the shared store still have a copy on
+    // the volume, which nginx serves first; remove it as well
+    if (this.store.config.scheme !== 'fs' && this.uploadDirectory) {
+      await unlink(localPath).catch(() => {});
+    }
   }
 }

@@ -23,6 +23,10 @@ services:
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
         NEXT_PUBLIC_TERMS_URL: ${NEXT_PUBLIC_TERMS_URL}
         NEXT_PUBLIC_PRIVACY_URL: ${NEXT_PUBLIC_PRIVACY_URL}
+      # Read access to the private iozeey/alprints-media-store repository, for
+      # pnpm install (Dockerfile.dev). Kept out of the image: see `secrets` below.
+      secrets:
+        - github_token
     restart: always
 
     # Wait for Temporal to answer the same call the apps make before starting
@@ -131,6 +135,17 @@ services:
       STORAGE_PROVIDER: "local"
       UPLOAD_DIRECTORY: "/uploads"
       NEXT_PUBLIC_UPLOAD_DIRECTORY: "/uploads"
+      # Where uploads are kept: the shared Alprints media store
+      # (github.com/iozeey/alprints-media-store). Empty MEDIA_STORE keeps them on
+      # the postiz-uploads volume as before. For the shared Garage bucket:
+      # MEDIA_STORE=s3, MEDIA_STORE_ROOT=/postiz, and the bucket's key.
+      MEDIA_STORE: ${MEDIA_STORE:-}
+      MEDIA_STORE_ENDPOINT: ${MEDIA_STORE_ENDPOINT:-https://storage.cybroscloud.com}
+      MEDIA_STORE_REGION: ${MEDIA_STORE_REGION:-garage}
+      MEDIA_STORE_BUCKET: ${MEDIA_STORE_BUCKET:-alprints-media}
+      MEDIA_STORE_ROOT: ${MEDIA_STORE_ROOT:-/postiz}
+      MEDIA_STORE_ACCESS_KEY_ID: ${MEDIA_STORE_ACCESS_KEY_ID:-}
+      MEDIA_STORE_SECRET_ACCESS_KEY: ${MEDIA_STORE_SECRET_ACCESS_KEY:-}
       
       # === Social Media API Settings ===
       # These variables should be defined in the Dokploy Environment tab.
@@ -311,6 +326,10 @@ services:
       timeout: 10s
       retries: 30
       start_period: 120s
+
+secrets:
+  github_token:
+    environment: MEDIA_STORE_GITHUB_TOKEN
 
 volumes:
   postgres-volume:

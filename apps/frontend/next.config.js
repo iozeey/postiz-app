@@ -22,6 +22,8 @@ const nextConfig = {
   },
   reactStrictMode: false,
   transpilePackages: ['crypto-hash'],
+  // The shared media store loads OpenDAL's native binding, which can't be bundled
+  serverExternalPackages: ['opendal', '@alprints/media-store'],
   // Enable production sourcemaps for Sentry
   productionBrowserSourceMaps: true,
 
@@ -39,7 +41,9 @@ const nextConfig = {
       {
         source: '/api/uploads/:path*',
         destination:
-          process.env.STORAGE_PROVIDER === 'local' ? '/uploads/:path*' : '/404',
+          process.env.STORAGE_PROVIDER !== 'cloudflare'
+            ? '/uploads/:path*'
+            : '/404',
         permanent: true,
       },
     ];
@@ -49,7 +53,9 @@ const nextConfig = {
       {
         source: '/uploads/:path*',
         destination:
-          process.env.STORAGE_PROVIDER === 'local'
+          // STORAGE_PROVIDER is not set while the image is built, and the
+          // rewrites are fixed then, so only an explicit cloudflare turns it off
+          process.env.STORAGE_PROVIDER !== 'cloudflare'
             ? '/api/uploads/:path*'
             : '/404',
       },

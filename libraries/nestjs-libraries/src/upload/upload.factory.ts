@@ -1,6 +1,7 @@
 import { CloudflareStorage } from './cloudflare.storage';
 import { IUploadProvider } from './upload.interface';
 import { LocalStorage } from './local.storage';
+import { blobs } from '@alprints/media-store';
 import { IMediaProcessor } from './media.processor.interface';
 import { RunPodMediaProcessor } from './runpod.media.processor';
 import {
@@ -16,7 +17,10 @@ export class UploadFactory {
 
     switch (storageProvider) {
       case 'local':
-        return new LocalStorage(process.env.UPLOAD_DIRECTORY!);
+        return new LocalStorage(
+          process.env.UPLOAD_DIRECTORY!,
+          UploadFactory.uploadsStore()
+        );
       case 'cloudflare':
         return new CloudflareStorage(
           process.env.CLOUDFLARE_ACCOUNT_ID!,
@@ -29,6 +33,26 @@ export class UploadFactory {
       default:
         throw new Error(`Invalid storage type ${storageProvider}`);
     }
+  }
+
+  // Where local storage keeps the files it serves at FRONTEND_URL/uploads/…:
+  // the shared Alprints media store (github.com/iozeey/alprints-media-store, on
+  // Apache OpenDAL), set with MEDIA_STORE and MEDIA_STORE_* like every Alprints
+  // service. Unset, it is the folder UPLOAD_DIRECTORY, as before; with
+  // MEDIA_STORE=s3 and MEDIA_STORE_ROOT=/postiz the files live in the postiz/
+  // folder of the shared bucket. Keys are the path after /uploads/
+  // (YYYY/MM/DD/<name>) either way, so links stay the same when files move.
+  // The frontend's /api/uploads route reads it with the same settings.
+  static uploadsStore() {
+    return blobs(process.env, { diskRoot: process.env.UPLOAD_DIRECTORY });
+  }
+
+  // Local uploads are files on this machine, so they can be handed over as paths
+  static uploadsOnDisk() {
+    return (
+      (process.env.STORAGE_PROVIDER || 'local') === 'local' &&
+      UploadFactory.uploadsStore().config.scheme === 'fs'
+    );
   }
 
   // Normalization needs presigned URLs, so it is only available on cloud storage

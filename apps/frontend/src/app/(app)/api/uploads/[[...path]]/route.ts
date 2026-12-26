@@ -1,25 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createReadStream, statSync } from 'fs';
-import { resolve, sep } from 'path';
+import { Readable } from 'stream';
 // @ts-ignore
 import mime from 'mime';
-async function* nodeStreamToIterator(stream: any) {
-  for await (const chunk of stream) {
-    yield chunk;
-  }
-}
-function iteratorToStream(iterator: any) {
-  return new ReadableStream({
-    async pull(controller) {
-      const { value, done } = await iterator.next();
-      if (done) {
-        controller.close();
-      } else {
-        controller.enqueue(new Uint8Array(value));
-      }
-    },
-  });
-}
+import { blobs, checkKey, parseRange } from '@alprints/media-store';
+
+// Serves FRONTEND_URL/uploads/… from wherever the uploads are kept: the disk
+// folder UPLOAD_DIRECTORY, or the shared media store (UploadFactory.uploadsStore
+// in libraries/nestjs-libraries/src/upload/upload.factory.ts, same settings). nginx
+// serves a file that is still on its disk itself and sends the rest here.
 export const GET = async (
   request: NextRequest,
   context: {
@@ -29,49 +17,53 @@ export const GET = async (
   }
 ) => {
   const { path } = await context.params;
-  const base = resolve(process.env.UPLOAD_DIRECTORY!);
-  const filePath = resolve(base, (path ?? []).join('/'));
-  // Confine reads to UPLOAD_DIRECTORY. resolve() collapses any `..` segments
-  // (including URL-decoded ones), so this blocks every path-traversal variant.
-  if (filePath !== base && !filePath.startsWith(base + sep)) {
+  // The store refuses any key that is not a plain path, so `..` and absolute
+  // paths (including URL-decoded ones) never leave the uploads.
+  let key: string;
+  try {
+    key = checkKey((path ?? []).join('/'));
+  } catch {
     return new NextResponse('Not found', { status: 404 });
   }
-  const fileStats = statSync(filePath);
-  const contentType = mime.getType(filePath) || 'application/octet-stream';
+
+  const store = blobs(process.env, { diskRoot: process.env.UPLOAD_DIRECTORY });
+  const meta = await store.stat(key);
+  if (!meta) {
+    return new NextResponse('Not found', { status: 404 });
+  }
+  const contentType = mime.getType(key) || 'application/octet-stream';
 
   // Honor ranged requests: providers that push video in chunks (TikTok,
   // YouTube, LinkedIn, X) fetch byte windows with a Range header and reject
   // anything but a 206, so ignoring Range breaks their uploads.
-  const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') || '');
-  const start = range ? Number(range[1]) : 0;
-  const end =
-    range && range[2]
-      ? Math.min(Number(range[2]), fileStats.size - 1)
-      : fileStats.size - 1;
-
-  if (range && (start >= fileStats.size || start > end)) {
+  const range = parseRange(request.headers.get('range'), meta.size);
+  if (range === 'unsatisfiable') {
     return new NextResponse(null, {
       status: 416,
-      headers: { 'Content-Range': `bytes */${fileStats.size}` },
+      headers: { 'Content-Range': `bytes */${meta.size}` },
     });
   }
 
-  const response = createReadStream(filePath, range ? { start, end } : {});
-  const iterator = nodeStreamToIterator(response);
-  const webStream = iteratorToStream(iterator);
-  return new Response(webStream, {
+  const opened = await store.open(key, range ?? undefined);
+  if (!opened) {
+    return new NextResponse('Not found', { status: 404 });
+  }
+  const start = range ? range.start : 0;
+  const end = range ? range.end : meta.size - 1;
+
+  return new Response(Readable.toWeb(opened.body) as ReadableStream, {
     status: range ? 206 : 200,
     headers: {
       'Content-Type': contentType,
-      // Set the appropriate content-type header
       'Content-Length': (end - start + 1).toString(),
-      // Set the content-length header
-      'Last-Modified': fileStats.mtime.toUTCString(),
-      // Set the last-modified header
-      'Cache-Control': 'public, max-age=31536000, immutable', // Example cache-control header
+      'Cache-Control': 'public, max-age=31536000, immutable',
       'Accept-Ranges': 'bytes',
+      // Same as nginx sends for files on its disk: uploads are never run as a page
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy':
+        "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'none'; script-src 'none'; frame-ancestors 'none'; sandbox",
       ...(range
-        ? { 'Content-Range': `bytes ${start}-${end}/${fileStats.size}` }
+        ? { 'Content-Range': `bytes ${start}-${end}/${meta.size}` }
         : {}),
     },
   });

@@ -15,6 +15,7 @@ import mime from 'mime';
 import TelegramBot from 'node-telegram-bot-api';
 import { Integration } from '@prisma/client';
 import striptags from 'striptags';
+import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 
 // TELEGRAM_API_URL lets a host that cannot reach api.telegram.org directly
 // (some networks block it) go through a relay that forwards to it. Unset, the
@@ -26,7 +27,6 @@ const telegramBot = new TelegramBot(process.env.TELEGRAM_TOKEN!, {
 });
 // Added to support local storage posting
 const frontendURL = process.env.FRONTEND_URL || 'http://localhost:5000';
-const mediaStorage = process.env.STORAGE_PROVIDER || 'local';
 
 export class TelegramProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Telegram has moderate bot API limits
@@ -151,7 +151,9 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
   private processMedia(mediaFiles: PostDetails['media']) {
     return (mediaFiles || []).map((media) => {
       let mediaUrl = media.path;
-      if (mediaStorage === 'local' && mediaUrl.startsWith(frontendURL)) {
+      // Uploads on this machine's disk are sent as files; once they live in the
+      // shared media store, Telegram fetches them by their link like any url
+      if (UploadFactory.uploadsOnDisk() && mediaUrl.startsWith(frontendURL)) {
         mediaUrl = mediaUrl.replace(frontendURL, '');
       }
       // node-telegram-bot-api uploads any existing local path it is given, so
