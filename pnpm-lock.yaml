@@ -4788,50 +4788,50 @@ packages:
   '@one-ini/wasm@0.1.1':
     resolution: {integrity: sha512-XuySG1E38YScSJoMlqovLru4KTUNSjgVTIjyh7qMX6aNN5HY5Ct5LhRJdxO79JtTzKfzV/bnWpz+zquYrISsvw==}
 
-  '@opendal/lib-darwin-arm64@0.50.0':
-    resolution: {integrity: sha512-vhl4ZnRcIqLIzUQ4/MA3fXsIO8ex+qDb9VUVKIlwVYl/xHGspxnp3CZrH8M822T8qy1jOGfXE/410+qfal7bYg==}
+  '@opendal/lib-darwin-arm64@0.49.2':
+    resolution: {integrity: sha512-Yg+d24uWV57/iGkbqf0XAOcJVpoxFbnQa5gjhBHhRiJPK4j3Aer6QenKImeW3BO96GY5TZ2GLv6GOijcUBjSxA==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
 
-  '@opendal/lib-darwin-x64@0.50.0':
-    resolution: {integrity: sha512-MUbwAcX9PPInCYuC4y+hCy0zpS8J7VkJwKoE3hqNGqZnKK8dRD2tYZ4MoS6fOoBz7aacILXe8hCfbR2jkNTWIw==}
+  '@opendal/lib-darwin-x64@0.49.2':
+    resolution: {integrity: sha512-arlAgDMtuaYKw6QS2szDamIbZ6ti3iUWF7piaTg9740uBvtJHi4Mqj6bqxmYAFcW08vWdugsbLrpPntkIaDcVA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [darwin]
 
-  '@opendal/lib-linux-arm64-gnu@0.50.0':
-    resolution: {integrity: sha512-3U5EkP/4gAWn3yjeVgQRF3YGoln/U9/VEeMXBGNRkHzlJ4jw3jbE+c0BAb/to45mUsQA3+VU3mgGTBXQSuQ6sg==}
+  '@opendal/lib-linux-arm64-gnu@0.49.2':
+    resolution: {integrity: sha512-U8TkDGrKbeccpXw40E3oSv4aboqkOCUq2Hwfz9nt4Nw7FpscV7SIJqE9cAbz/a3lWZ3s6msE8nsAHfBn8jq/Yg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
 
-  '@opendal/lib-linux-arm64-musl@0.50.0':
-    resolution: {integrity: sha512-lyFbLwbrjgbO7SQFJ4iKQpDTONraRsMsnJuKOc6NWhUc18TjOJlbyoejdxAJ0eRvqiuJ4Gqr+ej5/wfhPjUYSA==}
+  '@opendal/lib-linux-arm64-musl@0.49.2':
+    resolution: {integrity: sha512-vvg1LCXBUjARrp0UaL/2lnbK1LajlWbAez4ZHZmTAoMRStYoWSCAzip3euMCHBHjrBrDvrS6eJyLeD0X/R+izw==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
 
-  '@opendal/lib-linux-x64-gnu@0.50.0':
-    resolution: {integrity: sha512-sJyDJ1LNK+nFgvxXOpqR4WkguHXAGwxKWgtxvSKLakl3723QA5DzCQCCSS1yEhuc9J2BVokGT1r4FwOiZAT9lw==}
+  '@opendal/lib-linux-x64-gnu@0.49.2':
+    resolution: {integrity: sha512-mS5Jc7PvRO42xf9ASTyTJr1bEhsbsSPihMnDAZONkWa9njl8ux3F1T6AghLLwdPOkTvst9VH7likDDrj+6gcCA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
 
-  '@opendal/lib-linux-x64-musl@0.50.0':
-    resolution: {integrity: sha512-eJqMChpvm2M9uFoTFudM961O/GWDpGwXfWx85sqnTMoTGkmhOaYKYlNYqoMBUlwDTx2bPYEvL6jFpzBivwI7XQ==}
+  '@opendal/lib-linux-x64-musl@0.49.2':
+    resolution: {integrity: sha512-4b4r5pjVyZqkCDrgm1c0A9UWZaC8djTSSGpNuVEkvzf3COBuwpKu/7nWNWWefk+7JJtuHsVatR62Fzfl0fSJ4Q==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
 
-  '@opendal/lib-win32-arm64-msvc@0.50.0':
-    resolution: {integrity: sha512-cApAYWHiHeXyLWLRQHxn33l2z544tOiBN9EmEBGpjtmcAGPelIKcsUg5KASxokulSXMfr5jh0CF8kATMlXk7vg==}
+  '@opendal/lib-win32-arm64-msvc@0.49.2':
+    resolution: {integrity: sha512-/p/lylG0V+kN4YcmgTWXQlOAOuDt7gLLZBBkAC1BqoCOuguyWTFIAgNOjf5faw6fnMkUZfe8Mj/Sg+xr6LWoMg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [win32]
 
-  '@opendal/lib-win32-x64-msvc@0.50.0':
-    resolution: {integrity: sha512-iDQ/6YhJ0AzATeVmh5ePWVmIhuhUtshKRIGqvF07PgCmU7pLUyEVLwipF12kBsoHa1LNrK0bDrnDfHK7B/m+XA==}
+  '@opendal/lib-win32-x64-msvc@0.49.2':
+    resolution: {integrity: sha512-b9FLXpz3sygHso9csRGX7eLOlwhnHwDlQmlAQGlgodLuAaRpCZAFtamwxC7ocd5F7DttL30vmdJJDPi9UU7Gxg==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
@@ -14563,8 +14563,8 @@ packages:
   openapi3-ts@3.2.0:
     resolution: {integrity: sha512-/ykNWRV5Qs0Nwq7Pc0nJ78fgILvOT/60OxEmB3v7yQ8a8Bwcm43D4diaYazG/KBn6czA+52XYy931WFLMCUeSg==}
 
-  opendal@0.50.0:
-    resolution: {integrity: sha512-h8L+c53J08hUkEMOpLga952W2n4tTccUHoDMbv2EjmM7ragXDT6udkj7JqJNQAcR51UoEcDgCnIHgZLBZQbwTA==}
+  opendal@0.49.2:
+    resolution: {integrity: sha512-FZxLgJSssYUZSgLD66nQgaieHhfWpK9D/BCaS7lCUWR5pDYsYTJqCm1rbL0/jwwOMmNUhz0g49LMY8OnHOd5Ng==}
     engines: {node: '>= 10'}
 
   optionator@0.9.4:
@@ -18369,7 +18369,7 @@ snapshots:
 
   '@alprints/media-store@file:vendor/alprints-media-store/js':
     dependencies:
-      opendal: 0.50.0
+      opendal: 0.49.2
 
   '@angular-devkit/core@19.2.24(chokidar@4.0.3)':
     dependencies:
@@ -23029,28 +23029,28 @@ snapshots:
 
   '@one-ini/wasm@0.1.1': {}
 
-  '@opendal/lib-darwin-arm64@0.50.0':
+  '@opendal/lib-darwin-arm64@0.49.2':
     optional: true
 
-  '@opendal/lib-darwin-x64@0.50.0':
+  '@opendal/lib-darwin-x64@0.49.2':
     optional: true
 
-  '@opendal/lib-linux-arm64-gnu@0.50.0':
+  '@opendal/lib-linux-arm64-gnu@0.49.2':
     optional: true
 
-  '@opendal/lib-linux-arm64-musl@0.50.0':
+  '@opendal/lib-linux-arm64-musl@0.49.2':
     optional: true
 
-  '@opendal/lib-linux-x64-gnu@0.50.0':
+  '@opendal/lib-linux-x64-gnu@0.49.2':
     optional: true
 
-  '@opendal/lib-linux-x64-musl@0.50.0':
+  '@opendal/lib-linux-x64-musl@0.49.2':
     optional: true
 
-  '@opendal/lib-win32-arm64-msvc@0.50.0':
+  '@opendal/lib-win32-arm64-msvc@0.49.2':
     optional: true
 
-  '@opendal/lib-win32-x64-msvc@0.50.0':
+  '@opendal/lib-win32-x64-msvc@0.49.2':
     optional: true
 
   '@opentelemetry/api-logs@0.203.0':
@@ -35555,16 +35555,16 @@ snapshots:
     dependencies:
       yaml: 2.8.2
 
-  opendal@0.50.0:
+  opendal@0.49.2:
     optionalDependencies:
-      '@opendal/lib-darwin-arm64': 0.50.0
-      '@opendal/lib-darwin-x64': 0.50.0
-      '@opendal/lib-linux-arm64-gnu': 0.50.0
-      '@opendal/lib-linux-arm64-musl': 0.50.0
-      '@opendal/lib-linux-x64-gnu': 0.50.0
-      '@opendal/lib-linux-x64-musl': 0.50.0
-      '@opendal/lib-win32-arm64-msvc': 0.50.0
-      '@opendal/lib-win32-x64-msvc': 0.50.0
+      '@opendal/lib-darwin-arm64': 0.49.2
+      '@opendal/lib-darwin-x64': 0.49.2
+      '@opendal/lib-linux-arm64-gnu': 0.49.2
+      '@opendal/lib-linux-arm64-musl': 0.49.2
+      '@opendal/lib-linux-x64-gnu': 0.49.2
+      '@opendal/lib-linux-x64-musl': 0.49.2
+      '@opendal/lib-win32-arm64-msvc': 0.49.2
+      '@opendal/lib-win32-x64-msvc': 0.49.2
 
   optionator@0.9.4:
     dependencies:
