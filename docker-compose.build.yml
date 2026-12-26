@@ -138,7 +138,7 @@ services:
       # Where uploads are kept: the shared Alprints media store
       # (github.com/iozeey/alprints-media-store). Empty MEDIA_STORE keeps them on
       # the postiz-uploads volume as before. For the shared Garage bucket:
-      # MEDIA_STORE=s3, MEDIA_STORE_ROOT=/postiz, and the bucket's key.
+      # MEDIA_STORE=s3, MEDIA_STORE_ROOT=/postiz, and the `alprints` key.
       MEDIA_STORE: ${MEDIA_STORE:-}
       MEDIA_STORE_ENDPOINT: ${MEDIA_STORE_ENDPOINT:-https://storage.cybroscloud.com}
       MEDIA_STORE_REGION: ${MEDIA_STORE_REGION:-garage}
